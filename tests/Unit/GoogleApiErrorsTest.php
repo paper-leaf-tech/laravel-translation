@@ -341,6 +341,29 @@ class GoogleApiErrorsTest extends TestCase
     }
 
     #[Test]
+    public function it_surfaces_any_other_client_exception_as_a_runtime_exception(): void
+    {
+        // google/auth throws a plain \Exception when the token endpoint
+        // answers 200 with a body that is not JSON (e.g. a captive portal).
+        $original = new \Exception('Invalid JSON response');
+        $this->failingApi($original);
+
+        $e = $this->runtimeFailure(fn (GoogleSheetsService $s) => $s->getSheetId('Translations'));
+
+        $this->assertSame("Google Sheets request failed.\nOriginal error: Invalid JSON response", $e->getMessage());
+        $this->assertSame($original, $e->getPrevious());
+    }
+
+    #[Test]
+    public function it_passes_a_runtime_exception_from_the_client_through_unchanged(): void
+    {
+        $original = new RuntimeException('Already friendly.');
+        $this->failingApi($original);
+
+        $this->assertSame($original, $this->runtimeFailure(fn (GoogleSheetsService $s) => $s->getSheetId('Translations')));
+    }
+
+    #[Test]
     public function it_does_not_translate_unrelated_php_warnings(): void
     {
         $this->failingApi(new \ErrorException('Undefined array key "x"'));

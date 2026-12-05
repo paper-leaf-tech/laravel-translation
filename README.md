@@ -337,6 +337,11 @@ Pull will not create the locale directory. To add a new locale:
 **Error:** `Google Sheets credentials file contains invalid JSON`
 **Solution:** Re-download the service account JSON from Google Cloud Console / 1Password. The file must contain `"type": "service_account"`.
 
+### Incomplete Credentials
+
+**Error:** `Google Sheets credentials file is missing client_email, …`
+**Solution:** The file is truncated or is not a service account key. It needs `client_email`, `client_id` and `private_key`. Download a new key for the service account and replace the file.
+
 ### Sheet Not Found
 
 **Error:** `Google Sheet not found`

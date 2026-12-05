@@ -86,6 +86,20 @@ class GoogleSheetsService
                 'Please ensure you downloaded the correct credentials from Google Cloud Console.'
             );
         }
+
+        // Google\Client::setAuthConfig() reads these without checking them,
+        // so a truncated file would otherwise fail with a PHP warning.
+        $missing = array_values(array_filter(
+            ['client_email', 'client_id', 'private_key'],
+            fn (string $field): bool => ! isset($decoded[$field]) || ! is_string($decoded[$field]) || trim($decoded[$field]) === '',
+        ));
+
+        if ($missing !== []) {
+            throw new RuntimeException(
+                'Google Sheets credentials file is missing '.implode(', ', $missing).'. '.
+                'Please download a new key for the service account from Google Cloud Console.'
+            );
+        }
     }
 
     /**
@@ -154,6 +168,18 @@ class GoogleSheetsService
             }
 
             $this->unusableKey($e);
+        } catch (RuntimeException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            // Anything else the client or google/auth throws, e.g. a plain
+            // \Exception('Invalid JSON response') when a proxy answers the
+            // token request. Errors such as TypeError are not \Exceptions.
+            throw new RuntimeException(
+                "Google Sheets request failed.\n".
+                "Original error: {$e->getMessage()}",
+                0,
+                $e
+            );
         }
     }
 
