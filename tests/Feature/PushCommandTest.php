@@ -325,6 +325,33 @@ class PushCommandTest extends TestCase
     }
 
     #[Test]
+    public function a_failed_format_after_writing_is_reported_as_written_and_still_fires_the_event(): void
+    {
+        $sheets = new class extends FakeGoogleSheetsService
+        {
+            public function batchUpdate(array $requests): void
+            {
+                if (array_filter($requests, fn (array $request): bool => isset($request['repeatCell'])) !== []) {
+                    throw new RuntimeException('Permission denied accessing Google Sheet.');
+                }
+
+                parent::batchUpdate($requests);
+            }
+        };
+        $this->app->instance(GoogleSheetsService::class, $sheets);
+        config()->set('laravel-translation.format', true);
+        Event::fake([TranslationsPushed::class]);
+
+        $this->artisan('translations:push')
+            ->expectsOutputToContain('✓ Pushed')
+            ->expectsOutputToContain('The sheet was written, but formatting it failed: Permission denied accessing Google Sheet.')
+            ->assertFailed();
+
+        $this->assertNotSame([], $sheets->rows('Translations'));
+        Event::assertDispatched(TranslationsPushed::class);
+    }
+
+    #[Test]
     public function it_warns_about_duplicate_rows_and_keeps_the_first(): void
     {
         $this->seedSheet([

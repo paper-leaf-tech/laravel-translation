@@ -15,7 +15,7 @@ The first stable release. From here on, breaking changes to the commands, config
 - `translations:push` and `translations:pull` print the friendly error instead of a stack trace when the spreadsheet ID is wrong (404) or the sheet is not shared with the service account (403). The first API call of both commands bypassed the error handling, so the messages in the README's Troubleshooting section never appeared.
 - An unusable private key, a key Google rejects (revoked or deleted), a credentials file missing `client_email`, `client_id` or `private_key`, network failures and unexpected token responses also fail with a clear message instead of a stack trace.
 - `translations:push` no longer overwrites edits made in the sheet while it runs. It reads the tab again just before writing and, if it changed, writes nothing and exits with a failure.
-- When `translations:push` has written the sheet but looking up the tab afterwards fails, it says so instead of throwing, and does not fire `TranslationsPushed`.
+- When `translations:push` has written the sheet but formatting it or looking up the tab afterwards fails, it says the sheet was written and exits with a failure instead of reporting a failed push or throwing. `TranslationsPushed` still fires after a formatting failure, but not when the tab lookup fails.
 
 ### Added
 - A 403 names the service account to share the sheet with, and says when the Google Sheets API is not enabled for the project.

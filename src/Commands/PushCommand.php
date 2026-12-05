@@ -77,11 +77,6 @@ class PushCommand extends Command
             }
 
             $sheet->write($result->headers, $result->rows);
-
-            if (config('laravel-translation.format', true) && ($tab = $sheets->getSheet($sheet->name())) !== null) {
-                $localeHeaders = array_values(array_filter($result->headers, fn (string $header): bool => in_array($header, $locales, true)));
-                $sheets->batchUpdate($formatter->requests($tab, $result->headers, $localeHeaders));
-            }
         } catch (RuntimeException $e) {
             $this->error($e->getMessage());
 
@@ -90,9 +85,26 @@ class PushCommand extends Command
 
         $this->info('✓ Pushed '.count($result->rows).' row(s) to "'.$sheet->name().'".');
 
-        // The sheet is written by now, so a failed lookup is reported as that
-        // rather than as a failed push. It still fails the command: without
-        // the tab's id the TranslationsPushed listeners cannot run.
+        // From here the sheet is written, so failures are reported as that
+        // rather than as a failed push.
+        $formatted = true;
+
+        if (config('laravel-translation.format', true)) {
+            try {
+                if (($tab = $sheets->getSheet($sheet->name())) !== null) {
+                    $localeHeaders = array_values(array_filter($result->headers, fn (string $header): bool => in_array($header, $locales, true)));
+                    $sheets->batchUpdate($formatter->requests($tab, $result->headers, $localeHeaders));
+                }
+            } catch (RuntimeException $e) {
+                // Formatting is cosmetic: report it, fail the command, but
+                // still let the TranslationsPushed listeners run below.
+                $this->error('The sheet was written, but formatting it failed: '.$e->getMessage());
+                $formatted = false;
+            }
+        }
+
+        // A failed lookup fails the command: without the tab's id the
+        // TranslationsPushed listeners cannot run.
         try {
             $url = $sheet->url();
             $sheetId = $sheets->getSheetId($sheet->name()) ?? throw new RuntimeException('The tab was not found after writing it.');
@@ -108,7 +120,7 @@ class PushCommand extends Command
         // than being reported as a failed push after the sheet was written.
         event(new TranslationsPushed($sheet->name(), $sheetId, $result->headers, $result->rows));
 
-        return self::SUCCESS;
+        return $formatted ? self::SUCCESS : self::FAILURE;
     }
 
     protected function backup(TranslationBackupManager $backups, SheetContents $existing): void
