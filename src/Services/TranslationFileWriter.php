@@ -44,7 +44,7 @@ class TranslationFileWriter
 
         $source = File::get($filePath);
 
-        $parser = (new ParserFactory())->createForNewestSupportedVersion();
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $oldStmts = $parser->parse($source);
         $oldTokens = $parser->getTokens();
 
@@ -62,7 +62,8 @@ class TranslationFileWriter
         }
 
         // Clone the AST so format-preserving printer can diff old vs new.
-        $cloningTraverser = new NodeTraverser(new CloningVisitor());
+        $cloningTraverser = new NodeTraverser(new CloningVisitor);
+        /** @var array<int, Node\Stmt> $newStmts CloningVisitor returns the same statement types it is given. */
         $newStmts = $cloningTraverser->traverse($oldStmts);
         $newReturnArray = $this->locateReturnedArray($newStmts);
 
@@ -86,7 +87,7 @@ class TranslationFileWriter
             return $result;
         }
 
-        $printer = new StandardPrinter();
+        $printer = new StandardPrinter;
         $printed = $printer->printFormatPreserving($newStmts, $oldStmts, $oldTokens);
 
         if ($printed !== $source) {

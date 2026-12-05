@@ -33,8 +33,8 @@ class LaravelTranslationServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
-        $this->app->singleton(GoogleSheetsService::class, fn () => new GoogleSheetsService());
-        $this->app->singleton(TranslationBackupManager::class, fn () => new TranslationBackupManager());
-        $this->app->singleton(TranslationFileWriter::class, fn () => new TranslationFileWriter());
+        $this->app->singleton(GoogleSheetsService::class, fn () => new GoogleSheetsService);
+        $this->app->singleton(TranslationBackupManager::class, fn () => new TranslationBackupManager);
+        $this->app->singleton(TranslationFileWriter::class, fn () => new TranslationFileWriter);
     }
 }
