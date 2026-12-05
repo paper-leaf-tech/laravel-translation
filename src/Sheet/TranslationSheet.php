@@ -112,6 +112,24 @@ class TranslationSheet
     }
 
     /**
+     * Whether the tab still holds exactly the cells read into $contents, so
+     * writing over it loses nothing written since. Null means the tab did not
+     * exist then: it must still be missing or empty. Compares the raw values
+     * the API returns (trailing empty cells and rows already trimmed), the
+     * same representation read() kept in SheetContents::$grid.
+     */
+    public function unchangedSince(?SheetContents $contents): bool
+    {
+        // Whether the tab exists comes from cached metadata, which would not
+        // show a tab someone created or deleted since the first read.
+        $this->sheets->refreshSpreadsheetCache();
+
+        $current = $this->exists() ? $this->sheets->getSheetValues($this->name()) : [];
+
+        return $current === ($contents->grid ?? []);
+    }
+
+    /**
      * Replace the tab with this header and these rows, creating it if needed.
      *
      * @param  list<string>  $headers

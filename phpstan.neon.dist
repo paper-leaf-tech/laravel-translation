@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - src
+    tmpDir: build/phpstan
+    # google/apiclient's model getters are documented as non-nullable but
+    # return null for any field the API response leaves out, so the null
+    # checks around them are real and must not be reported as dead code.
+    treatPhpDocTypesAsCertain: false

@@ -65,12 +65,18 @@ class PushCommand extends Command
                 return self::SUCCESS;
             }
 
-            $sheet->write($result->headers, $result->rows);
+            // Re-read just before overwriting, so an edit made in the sheet
+            // since the first read is not silently lost (nor missing from the
+            // backup, which came from that read). This narrows the window to
+            // the moment between this check and the write rather than closing
+            // it: the Sheets API has no compare-and-swap.
+            if (! $sheet->unchangedSince($existing)) {
+                $this->error('The "'.$sheet->name().'" tab changed while push was running, so nothing was written and those edits are safe. Run translations:push again.');
 
-            if (config('laravel-translation.format', true) && ($tab = $sheets->getSheet($sheet->name())) !== null) {
-                $localeHeaders = array_values(array_filter($result->headers, fn (string $header): bool => in_array($header, $locales, true)));
-                $sheets->batchUpdate($formatter->requests($tab, $result->headers, $localeHeaders));
+                return self::FAILURE;
             }
+
+            $sheet->write($result->headers, $result->rows);
         } catch (RuntimeException $e) {
             $this->error($e->getMessage());
 
@@ -78,13 +84,43 @@ class PushCommand extends Command
         }
 
         $this->info('✓ Pushed '.count($result->rows).' row(s) to "'.$sheet->name().'".');
-        $this->info('View sheet: '.$sheet->url());
+
+        // From here the sheet is written, so failures are reported as that
+        // rather than as a failed push.
+        $formatted = true;
+
+        if (config('laravel-translation.format', true)) {
+            try {
+                if (($tab = $sheets->getSheet($sheet->name())) !== null) {
+                    $localeHeaders = array_values(array_filter($result->headers, fn (string $header): bool => in_array($header, $locales, true)));
+                    $sheets->batchUpdate($formatter->requests($tab, $result->headers, $localeHeaders));
+                }
+            } catch (RuntimeException $e) {
+                // Formatting is cosmetic: report it, fail the command, but
+                // still let the TranslationsPushed listeners run below.
+                $this->error('The sheet was written, but formatting it failed: '.$e->getMessage());
+                $formatted = false;
+            }
+        }
+
+        // A failed lookup fails the command: without the tab's id the
+        // TranslationsPushed listeners cannot run.
+        try {
+            $url = $sheet->url();
+            $sheetId = $sheets->getSheetId($sheet->name()) ?? throw new RuntimeException('The tab was not found after writing it.');
+        } catch (RuntimeException $e) {
+            $this->error('The sheet was written, but looking up the tab afterwards failed, so TranslationsPushed was not fired: '.$e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        $this->info('View sheet: '.$url);
 
         // Outside the try, so a listener's exception surfaces as itself rather
         // than being reported as a failed push after the sheet was written.
-        event(new TranslationsPushed($sheet->name(), (int) $sheets->getSheetId($sheet->name()), $result->headers, $result->rows));
+        event(new TranslationsPushed($sheet->name(), $sheetId, $result->headers, $result->rows));
 
-        return self::SUCCESS;
+        return $formatted ? self::SUCCESS : self::FAILURE;
     }
 
     protected function backup(TranslationBackupManager $backups, SheetContents $existing): void

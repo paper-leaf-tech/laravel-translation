@@ -4,6 +4,37 @@ All notable changes to `laravel-translation` will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - Unreleased
+
+The first stable release. From here on, breaking changes to the commands, config, the `TranslationsPushed` event (and the `SheetRow` objects it carries) and the public methods of `GoogleSheetsService` wait for a major version. `GoogleSheetsService`'s protected members are internal. Supports PHP 8.2+ and Laravel 12 and 13.
+
+### Breaking Changes
+- Laravel 11 is no longer supported; 1.0.0 requires Laravel 12 or 13. Laravel 11 is past security support and current Composer refuses to install it by default. Apps on Laravel 11 should stay on `^0.5`.
+
+### Fixed
+- `translations:push` and `translations:pull` print the friendly error instead of a stack trace when the spreadsheet ID is wrong (404) or the sheet is not shared with the service account (403). The first API call of both commands bypassed the error handling, so the messages in the README's Troubleshooting section never appeared.
+- An unusable private key, a key Google rejects (revoked or deleted), a credentials file missing `client_email`, `client_id` or `private_key`, network failures and unexpected token responses also fail with a clear message instead of a stack trace.
+- `translations:push` no longer overwrites edits made in the sheet while it runs. It reads the tab again just before writing and, if it changed, writes nothing and exits with a failure.
+- When `translations:push` has written the sheet but formatting it or looking up the tab afterwards fails, it says the sheet was written and exits with a failure instead of reporting a failed push or throwing. `TranslationsPushed` still fires after a formatting failure, but not when the tab lookup fails.
+
+### Added
+- A 403 names the service account to share the sheet with, and says when the Google Sheets API is not enabled for the project.
+- README: an optional step to install only the Sheets API from `google/apiclient-services`, and Troubleshooting entries for authentication, network and sheet-changed errors.
+
+### Changed
+- Every failure from the Google client surfaces as a `RuntimeException` (original exception as its previous one), with the HTTP status as its code where there is one.
+- `composer.json` declares what the code uses directly, `laravel/framework` (`^12.0|^13.0`, for helpers such as `lang_path()`) and `guzzlehttp/guzzle`, and no longer carries a `version` field; tags set the version.
+- Consumers' `vendor/` no longer receives the tests, docs or editor settings (`.gitattributes` `export-ignore`).
+
+### Removed
+- `GoogleSheetsService::getSheetData()`, which nothing in the package used. Use `getSheetValues()`.
+- The `bool` return of `GoogleSheetsService::updateSheetData()` and `clearSheetData()`, which was always `true`; they return `void`. A failure throws.
+- `GoogleSheetsService`'s protected members are `@internal`, and `handleGoogleException()` returns `never`.
+
+### Internal
+- CI on GitHub Actions: tests on PHP 8.2–8.6 × Laravel 12–13 with the lowest versions `composer.json` allows and the newest, Pint and PHPStan (Larastan, level 6). Tests fail on deprecations raised by the package's own code.
+- Tests run the real `GoogleSheetsService` against a mocked Google client for every API method's error path.
+
 ## [0.5.1] - 2026-11-25
 
 ### Fixed
@@ -127,7 +158,9 @@ All notable changes to `laravel-translation` will be documented in this file.
 - Keep original cell values
 - Added sheet backups
 
-[Unreleased]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/paper-leaf-tech/laravel-translation/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.5.1...v1.0.0
+[0.5.1]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.3.0...v0.3.1

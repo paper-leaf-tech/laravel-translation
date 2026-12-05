@@ -9,6 +9,7 @@ use Google\Service\Sheets\Spreadsheet;
 use Google\Service\Sheets\ValueRange;
 use PaperleafTech\LaravelTranslation\Services\GoogleSheetsService;
 use PaperleafTech\LaravelTranslation\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 class GoogleSheetsServiceTest extends TestCase
@@ -74,6 +75,40 @@ class GoogleSheetsServiceTest extends TestCase
             $this->service->getSpreadsheetUrl();
         } finally {
             unlink($invalidJsonPath);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>, 1: string}>
+     */
+    public static function incompleteCredentials(): iterable
+    {
+        $complete = ['type' => 'service_account', 'client_email' => 'a@b.iam.gserviceaccount.com', 'client_id' => '1', 'private_key' => 'key'];
+
+        yield 'no private_key' => [array_diff_key($complete, ['private_key' => 1]), 'missing private_key.'];
+        yield 'empty client_email' => [['client_email' => ' '] + $complete, 'missing client_email.'];
+        yield 'non-string client_id' => [['client_id' => 1] + $complete, 'missing client_id.'];
+        yield 'only the type' => [['type' => 'service_account'], 'missing client_email, client_id, private_key.'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $credentials
+     */
+    #[Test]
+    #[DataProvider('incompleteCredentials')]
+    public function it_names_the_fields_a_credentials_file_lacks(array $credentials, string $expected): void
+    {
+        $path = __DIR__.'/../fixtures/incomplete.json';
+        file_put_contents($path, json_encode($credentials));
+        config()->set('laravel-translation.credentials_path', $path);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Google Sheets credentials file is '.$expected);
+
+        try {
+            $this->service->getSpreadsheetUrl();
+        } finally {
+            unlink($path);
         }
     }
 

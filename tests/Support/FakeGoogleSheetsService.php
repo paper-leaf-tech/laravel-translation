@@ -30,6 +30,40 @@ class FakeGoogleSheetsService extends GoogleSheetsService
     public array $metadata = [];
 
     /**
+     * Tab names as the cached spreadsheet metadata last saw them, like the
+     * real service's cache: null until the first lookup, cleared by
+     * refreshSpreadsheetCache() and after this service adds a tab. A tab
+     * created or deleted by someone else (createRemotely(), or unsetting
+     * $tabs) is not seen until then.
+     *
+     * @var list<string>|null
+     */
+    private ?array $knownTabs = null;
+
+    /** @var array<string, int> method => calls so far */
+    private array $calls = [];
+
+    /** @var array<string, array<int, list<callable(self): void>>> method => call number => hooks */
+    private array $hooks = [];
+
+    /**
+     * Run $hook right after the $call-th call (1-based) to getSheetId or
+     * getSheetValues has computed its result, e.g. to simulate someone
+     * editing the sheet between push's first read and its write.
+     *
+     * @param  'getSheetId'|'getSheetValues'  $method
+     * @param  callable(self): void  $hook
+     */
+    public function afterCall(string $method, int $call, callable $hook): void
+    {
+        if (! in_array($method, ['getSheetId', 'getSheetValues'], true)) {
+            throw new RuntimeException("afterCall() does not track {$method}.");
+        }
+
+        $this->hooks[$method][$call][] = $hook;
+    }
+
+    /**
      * @param  list<list<string>>  $rows
      */
     public function seed(string $tab, array $rows): void
@@ -53,26 +87,55 @@ class FakeGoogleSheetsService extends GoogleSheetsService
 
     public function getSheetId(string $sheetName): ?int
     {
-        $index = array_search($sheetName, array_keys($this->tabs), true);
+        $this->knownTabs ??= array_keys($this->tabs);
+        $index = array_search($sheetName, $this->knownTabs, true);
 
-        return $index === false ? null : 1000 + $index;
+        return $this->called(__FUNCTION__, $index === false ? null : 1000 + $index);
     }
 
+    public function refreshSpreadsheetCache(): void
+    {
+        $this->knownTabs = null;
+    }
+
+    /**
+     * Like the real service: decided by the cached lookup, and rejected by
+     * the API when the tab exists after all.
+     */
     public function createSheetIfMissing(string $sheetName): bool
     {
-        if (array_key_exists($sheetName, $this->tabs)) {
+        if ($this->getSheetId($sheetName) !== null) {
             return false;
+        }
+
+        if (array_key_exists($sheetName, $this->tabs)) {
+            throw new RuntimeException("Google Sheets API error: Invalid requests[0].addSheet: A sheet with the name \"{$sheetName}\" already exists.");
         }
 
         $this->tabs[$sheetName] = [];
         $this->grids[$sheetName] = self::DEFAULT_GRID;
+        $this->refreshSpreadsheetCache();
 
         return true;
     }
 
+    /**
+     * Someone else adds an empty tab: the cached metadata does not see it.
+     */
+    public function createRemotely(string $sheetName): void
+    {
+        $this->tabs[$sheetName] = [];
+        $this->grids[$sheetName] = self::DEFAULT_GRID;
+    }
+
     public function getSheetValues(string $sheetName): array
     {
-        return $this->rows($sheetName);
+        if (! array_key_exists($sheetName, $this->tabs)) {
+            // What the real service makes of the API's 400 for a missing tab.
+            throw new RuntimeException("Invalid range format.\nOriginal error: Unable to parse range: '{$sheetName}'");
+        }
+
+        return $this->called(__FUNCTION__, $this->rows($sheetName));
     }
 
     public function getSheetData(string $sheetName, string $range): array
@@ -91,7 +154,7 @@ class FakeGoogleSheetsService extends GoogleSheetsService
         return $this->trimmed($window);
     }
 
-    public function updateSheetData(string $sheetName, string $range, array $values): bool
+    public function updateSheetData(string $sheetName, string $range, array $values): void
     {
         [$column, $row] = $this->bounds($sheetName, $range);
         [$gridRows, $gridColumns] = $this->grid($sheetName);
@@ -106,11 +169,9 @@ class FakeGoogleSheetsService extends GoogleSheetsService
                 $this->tabs[$sheetName][$row + $r][$column + $c] = (string) $value;
             }
         }
-
-        return true;
     }
 
-    public function clearSheetData(string $sheetName, string $range): bool
+    public function clearSheetData(string $sheetName, string $range): void
     {
         [$column, $row, $endColumn, $endRow] = $this->bounds($sheetName, $range);
 
@@ -121,8 +182,6 @@ class FakeGoogleSheetsService extends GoogleSheetsService
                 }
             }
         }
-
-        return true;
     }
 
     public function getSpreadsheetUrl(?string $sheetName = null): string
@@ -159,6 +218,26 @@ class FakeGoogleSheetsService extends GoogleSheetsService
         foreach ($requests as $request) {
             $this->apply($request);
         }
+    }
+
+    /**
+     * Count a call and run its hooks, returning the result computed before
+     * them, so the hooked call itself still sees the old state.
+     *
+     * @template T
+     *
+     * @param  T  $result
+     * @return T
+     */
+    private function called(string $method, mixed $result): mixed
+    {
+        $call = $this->calls[$method] = ($this->calls[$method] ?? 0) + 1;
+
+        foreach ($this->hooks[$method][$call] ?? [] as $hook) {
+            $hook($this);
+        }
+
+        return $result;
     }
 
     /**
