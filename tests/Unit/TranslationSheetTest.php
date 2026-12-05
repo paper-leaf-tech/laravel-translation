@@ -258,4 +258,47 @@ class TranslationSheetTest extends TestCase
     {
         return [[1, 'A'], [3, 'C'], [26, 'Z'], [27, 'AA'], [52, 'AZ'], [703, 'AAA']];
     }
+
+    #[Test]
+    public function it_reports_an_unchanged_tab(): void
+    {
+        $this->sheets->seed('Translations', [['key', 'group', 'default', 'en'], ['failed', 'auth', 'Failed', 'Failed', '']]);
+        $contents = $this->sheet->read('en', ['en']);
+
+        $this->assertTrue($this->sheet->unchangedSince($contents));
+    }
+
+    #[Test]
+    public function it_reports_a_tab_edited_since_it_was_read(): void
+    {
+        $this->sheets->seed('Translations', [['key', 'group', 'default', 'en'], ['failed', 'auth', 'Failed', 'Failed']]);
+        $contents = $this->sheet->read('en', ['en']);
+
+        $this->sheets->updateSheetData('Translations', 'E2', [['a note']]);
+
+        $this->assertFalse($this->sheet->unchangedSince($contents));
+    }
+
+    #[Test]
+    public function it_reports_a_tab_deleted_since_it_was_read(): void
+    {
+        $this->sheets->seed('Translations', [['key', 'group', 'default', 'en']]);
+        $contents = $this->sheet->read('en', ['en']);
+
+        unset($this->sheets->tabs['Translations']);
+
+        $this->assertFalse($this->sheet->unchangedSince($contents));
+    }
+
+    #[Test]
+    public function a_missing_tab_is_unchanged_while_it_stays_missing_or_empty(): void
+    {
+        $this->assertTrue($this->sheet->unchangedSince(null));
+
+        $this->sheets->createSheetIfMissing('Translations');
+        $this->assertTrue($this->sheet->unchangedSince(null));
+
+        $this->sheets->updateSheetData('Translations', 'A1', [['key']]);
+        $this->assertFalse($this->sheet->unchangedSince(null));
+    }
 }

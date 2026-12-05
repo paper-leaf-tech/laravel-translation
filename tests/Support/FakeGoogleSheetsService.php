@@ -29,6 +29,29 @@ class FakeGoogleSheetsService extends GoogleSheetsService
     /** @var array<string, array<string, mixed>> tab => extra Sheet fields (conditionalFormats, protectedRanges, basicFilter) */
     public array $metadata = [];
 
+    /** @var array<string, int> method => calls so far */
+    private array $calls = [];
+
+    /** @var array<string, array<int, list<callable(self): void>>> method => call number => hooks */
+    private array $hooks = [];
+
+    /**
+     * Run $hook right after the $call-th call (1-based) to getSheetId or
+     * getSheetValues has computed its result, e.g. to simulate someone
+     * editing the sheet between push's first read and its write.
+     *
+     * @param  'getSheetId'|'getSheetValues'  $method
+     * @param  callable(self): void  $hook
+     */
+    public function afterCall(string $method, int $call, callable $hook): void
+    {
+        if (! in_array($method, ['getSheetId', 'getSheetValues'], true)) {
+            throw new RuntimeException("afterCall() does not track {$method}.");
+        }
+
+        $this->hooks[$method][$call][] = $hook;
+    }
+
     /**
      * @param  list<list<string>>  $rows
      */
@@ -55,7 +78,7 @@ class FakeGoogleSheetsService extends GoogleSheetsService
     {
         $index = array_search($sheetName, array_keys($this->tabs), true);
 
-        return $index === false ? null : 1000 + $index;
+        return $this->called(__FUNCTION__, $index === false ? null : 1000 + $index);
     }
 
     public function createSheetIfMissing(string $sheetName): bool
@@ -72,7 +95,7 @@ class FakeGoogleSheetsService extends GoogleSheetsService
 
     public function getSheetValues(string $sheetName): array
     {
-        return $this->rows($sheetName);
+        return $this->called(__FUNCTION__, $this->rows($sheetName));
     }
 
     public function getSheetData(string $sheetName, string $range): array
@@ -159,6 +182,26 @@ class FakeGoogleSheetsService extends GoogleSheetsService
         foreach ($requests as $request) {
             $this->apply($request);
         }
+    }
+
+    /**
+     * Count a call and run its hooks, returning the result computed before
+     * them, so the hooked call itself still sees the old state.
+     *
+     * @template T
+     *
+     * @param  T  $result
+     * @return T
+     */
+    private function called(string $method, mixed $result): mixed
+    {
+        $call = $this->calls[$method] = ($this->calls[$method] ?? 0) + 1;
+
+        foreach ($this->hooks[$method][$call] ?? [] as $hook) {
+            $hook($this);
+        }
+
+        return $result;
     }
 
     /**

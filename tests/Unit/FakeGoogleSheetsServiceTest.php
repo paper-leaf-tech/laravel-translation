@@ -159,4 +159,24 @@ class FakeGoogleSheetsServiceTest extends TestCase
         $this->assertSame([5, 7], $fake->grids['Tab']);
         $this->assertTrue($fake->updateSheetData('Tab', 'A1', array_fill(0, 5, array_fill(0, 7, 'x'))));
     }
+
+    #[Test]
+    public function it_runs_a_hook_after_the_nth_call_without_changing_that_calls_result(): void
+    {
+        $fake = new FakeGoogleSheetsService;
+        $fake->seed('Tab', [['a']]);
+        $fake->afterCall('getSheetValues', 2, fn (FakeGoogleSheetsService $fake) => $fake->seed('Tab', [['b']]));
+
+        $this->assertSame([['a']], $fake->getSheetValues('Tab'));
+        $this->assertSame([['a']], $fake->getSheetValues('Tab'));
+        $this->assertSame([['b']], $fake->getSheetValues('Tab'));
+    }
+
+    #[Test]
+    public function it_only_hooks_the_calls_it_tracks(): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        (new FakeGoogleSheetsService)->afterCall('updateSheetData', 1, fn () => null);
+    }
 }
