@@ -27,7 +27,7 @@ The first stable release. From here on, breaking changes to the commands, config
 - `GoogleSheetsService::getSheetData()`, which nothing in the package used. Use `getSheetValues()`.
 
 ### Internal
-- CI on GitHub Actions: tests on PHP 8.2–8.5 × Laravel 11–13 with lowest and stable dependencies, Pint and PHPStan (Larastan, level 6).
+- CI on GitHub Actions: tests on PHP 8.2–8.6 × Laravel 11–13 with lowest and stable dependencies, Pint and PHPStan (Larastan, level 6).
 - Tests run the real `GoogleSheetsService` against a mocked Google client for every API method's error path.
 
 ## [0.5.1] - 2026-11-25
