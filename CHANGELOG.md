@@ -4,6 +4,32 @@ All notable changes to `laravel-translation` will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - Unreleased
+
+The first stable release. From here on, breaking changes to the commands, config, the `TranslationsPushed` event and `GoogleSheetsService` wait for a major version. Supports PHP 8.2+ and Laravel 11, 12 and 13.
+
+### Fixed
+- `translations:push` and `translations:pull` print the friendly error instead of a stack trace when the spreadsheet ID is wrong (404) or the sheet is not shared with the service account (403). The first API call of both commands bypassed the error handling, so the messages in the README's Troubleshooting section never appeared.
+- An unusable private key, a key Google rejects (revoked or deleted) and network failures also fail with a clear message instead of a stack trace.
+- `translations:push` no longer overwrites edits made in the sheet while it runs. It reads the tab again just before writing and, if it changed, writes nothing and exits with a failure.
+- When `translations:push` has written the sheet but looking up the tab afterwards fails, it says so instead of throwing, and does not fire `TranslationsPushed`.
+
+### Added
+- A 403 names the service account to share the sheet with, and says when the Google Sheets API is not enabled for the project.
+- README: an optional step to install only the Sheets API from `google/apiclient-services`, and Troubleshooting entries for authentication, network and sheet-changed errors.
+
+### Changed
+- Every failure from the Google client surfaces as a `RuntimeException` (original exception as its previous one), with the HTTP status as its code where there is one.
+- `composer.json` declares the `illuminate/*` packages the code uses (`^11.0|^12.0|^13.0`) and no longer carries a `version` field; tags set the version.
+- Consumers' `vendor/` no longer receives the tests, docs or editor settings (`.gitattributes` `export-ignore`).
+
+### Removed
+- `GoogleSheetsService::getSheetData()`, which nothing in the package used. Use `getSheetValues()`.
+
+### Internal
+- CI on GitHub Actions: tests on PHP 8.2–8.5 × Laravel 11–13 with lowest and stable dependencies, Pint and PHPStan (Larastan, level 6).
+- Tests run the real `GoogleSheetsService` against a mocked Google client for every API method's error path.
+
 ## [0.5.1] - 2026-11-25
 
 ### Fixed
