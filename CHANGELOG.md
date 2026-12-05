@@ -23,7 +23,7 @@ The first stable release. From here on, breaking changes to the commands, config
 
 ### Changed
 - Every failure from the Google client surfaces as a `RuntimeException` (original exception as its previous one), with the HTTP status as its code where there is one.
-- `composer.json` declares the `illuminate/*` packages the code uses (`^12.0|^13.0`) and no longer carries a `version` field; tags set the version.
+- `composer.json` declares what the code uses directly, `laravel/framework` (`^12.0|^13.0`, for helpers such as `lang_path()`) and `guzzlehttp/guzzle`, and no longer carries a `version` field; tags set the version.
 - Consumers' `vendor/` no longer receives the tests, docs or editor settings (`.gitattributes` `export-ignore`).
 
 ### Removed
@@ -32,7 +32,7 @@ The first stable release. From here on, breaking changes to the commands, config
 - `GoogleSheetsService`'s protected members are `@internal`, and `handleGoogleException()` returns `never`.
 
 ### Internal
-- CI on GitHub Actions: tests on PHP 8.2–8.6 × Laravel 12–13 with lowest and stable dependencies, Pint and PHPStan (Larastan, level 6).
+- CI on GitHub Actions: tests on PHP 8.2–8.6 × Laravel 12–13 with the lowest versions `composer.json` allows and the newest, Pint and PHPStan (Larastan, level 6). Tests fail on deprecations raised by the package's own code.
 - Tests run the real `GoogleSheetsService` against a mocked Google client for every API method's error path.
 
 ## [0.5.1] - 2026-11-25
@@ -158,7 +158,9 @@ The first stable release. From here on, breaking changes to the commands, config
 - Keep original cell values
 - Added sheet backups
 
-[Unreleased]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/paper-leaf-tech/laravel-translation/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.5.1...v1.0.0
+[0.5.1]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/paper-leaf-tech/laravel-translation/compare/v0.3.0...v0.3.1
