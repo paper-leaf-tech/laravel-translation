@@ -6,7 +6,7 @@ All notable changes to `laravel-translation` will be documented in this file.
 
 ## [1.0.0] - Unreleased
 
-The first stable release. From here on, breaking changes to the commands, config, the `TranslationsPushed` event and `GoogleSheetsService` wait for a major version. Supports PHP 8.2+ and Laravel 12 and 13.
+The first stable release. From here on, breaking changes to the commands, config, the `TranslationsPushed` event (and the `SheetRow` objects it carries) and the public methods of `GoogleSheetsService` wait for a major version. `GoogleSheetsService`'s protected members are internal. Supports PHP 8.2+ and Laravel 12 and 13.
 
 ### Breaking Changes
 - Laravel 11 is no longer supported; 1.0.0 requires Laravel 12 or 13. Laravel 11 is past security support and current Composer refuses to install it by default. Apps on Laravel 11 should stay on `^0.5`.
@@ -28,6 +28,8 @@ The first stable release. From here on, breaking changes to the commands, config
 
 ### Removed
 - `GoogleSheetsService::getSheetData()`, which nothing in the package used. Use `getSheetValues()`.
+- The `bool` return of `GoogleSheetsService::updateSheetData()` and `clearSheetData()`, which was always `true`; they return `void`. A failure throws.
+- `GoogleSheetsService`'s protected members are `@internal`, and `handleGoogleException()` returns `never`.
 
 ### Internal
 - CI on GitHub Actions: tests on PHP 8.2–8.6 × Laravel 12–13 with lowest and stable dependencies, Pint and PHPStan (Larastan, level 6).

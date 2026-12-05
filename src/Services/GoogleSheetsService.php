@@ -15,20 +15,33 @@ use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
 
+/**
+ * The package's Google Sheets client, also offered to TranslationsPushed
+ * listeners. Its public methods are public API and stay compatible within a
+ * major version; getClient() and getService() return google/apiclient v2
+ * types. Protected members are internal and may change in any release.
+ */
 class GoogleSheetsService
 {
+    /** @internal */
     protected ?Client $client = null;
 
+    /** @internal */
     protected ?Sheets $service = null;
 
+    /** @internal */
     protected ?string $spreadsheetId = null;
 
+    /** @internal */
     protected ?Spreadsheet $spreadsheetCache = null;
 
+    /** @internal */
     protected bool $initialized = false;
 
     /**
      * Ensure the service is initialized before use
+     *
+     * @internal
      */
     protected function ensureInitialized(): void
     {
@@ -44,6 +57,8 @@ class GoogleSheetsService
 
     /**
      * Validate that required configuration is present
+     *
+     * @internal
      */
     protected function validateConfiguration(): void
     {
@@ -104,6 +119,8 @@ class GoogleSheetsService
 
     /**
      * Initialize the Google Client with service account credentials
+     *
+     * @internal
      */
     protected function initializeClient(): void
     {
@@ -136,6 +153,8 @@ class GoogleSheetsService
      *
      * @param  callable(): T  $call
      * @return T
+     *
+     * @internal
      */
     protected function callApi(callable $call): mixed
     {
@@ -183,6 +202,7 @@ class GoogleSheetsService
         }
     }
 
+    /** @internal */
     protected function unusableKey(\Exception $e): never
     {
         throw new RuntimeException(
@@ -198,6 +218,8 @@ class GoogleSheetsService
     /**
      * Wrap a sheet name in single quotes for A1 notation, doubling any
      * embedded single quotes.
+     *
+     * @internal
      */
     protected static function quoteSheetName(string $sheetName): string
     {
@@ -255,7 +277,7 @@ class GoogleSheetsService
      * @param  string  $range  A1 notation range without sheet prefix
      * @param  list<list<mixed>>  $values  2D array of values to write
      */
-    public function updateSheetData(string $sheetName, string $range, array $values): bool
+    public function updateSheetData(string $sheetName, string $range, array $values): void
     {
         $this->callApi(fn () => $this->service->spreadsheets_values->update(
             $this->spreadsheetId,
@@ -263,22 +285,18 @@ class GoogleSheetsService
             new ValueRange(['values' => $values]),
             ['valueInputOption' => 'RAW']
         ));
-
-        return true;
     }
 
     /**
      * Clear data from a specific range in a sheet tab.
      */
-    public function clearSheetData(string $sheetName, string $range): bool
+    public function clearSheetData(string $sheetName, string $range): void
     {
         $this->callApi(fn () => $this->service->spreadsheets_values->clear(
             $this->spreadsheetId,
             self::qualifyRange($sheetName, $range),
             new ClearValuesRequest
         ));
-
-        return true;
     }
 
     /**
@@ -321,6 +339,8 @@ class GoogleSheetsService
 
     /**
      * Rethrow a Google API exception as a RuntimeException with a helpful message.
+     *
+     * @internal
      */
     protected function handleGoogleException(GoogleServiceException $e): never
     {
@@ -397,6 +417,8 @@ class GoogleSheetsService
     /**
      * The message for a failure to authenticate as the service account. Names
      * the account and the credentials path, never anything from the key.
+     *
+     * @internal
      */
     protected function authenticationFailure(string $advice, string $original): string
     {
@@ -494,6 +516,8 @@ class GoogleSheetsService
     /**
      * Cached tab ids and titles, enough to resolve a tab by name. Anything
      * that needs current grid sizes uses getSheet() instead.
+     *
+     * @internal
      */
     protected function spreadsheet(): Spreadsheet
     {

@@ -6,13 +6,15 @@ Manage Laravel translation strings using Google Sheets. This package syncs your 
 
 ### From 0.5.x to 1.0.0
 
-1.0.0 marks the package as stable: from here on, breaking changes to the commands, config, the `TranslationsPushed` event and `GoogleSheetsService` wait for a major version.
+1.0.0 marks the package as stable: from here on, breaking changes to the commands, config, the `TranslationsPushed` event (and the `SheetRow` objects it carries) and the public methods of `GoogleSheetsService` wait for a major version. `GoogleSheetsService`'s protected members are internal.
 
 1.0.0 requires Laravel 12 or 13. Laravel 11 is past security support, and current Composer refuses to install it by default; apps still on Laravel 11 should stay on `^0.5`.
 
 Upgrading needs no change to commands or config. If an app's `TranslationsPushed` listener uses `GoogleSheetsService` directly:
 
 - `getSheetData()` is removed. Use `getSheetValues($sheetName)`, which reads the whole tab.
+- `updateSheetData()` and `clearSheetData()` return nothing (they always returned `true`; a failure throws).
+- Protected members are marked `@internal`; a subclass that overrode `handleGoogleException()` must now declare it `never`.
 - Every failure from the Google client now arrives as a `RuntimeException` with the original exception as its previous one, and its code is the HTTP status where there is one (it used to be 0).
 
 ### From 0.4.x to 0.5.0

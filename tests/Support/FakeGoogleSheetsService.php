@@ -154,7 +154,7 @@ class FakeGoogleSheetsService extends GoogleSheetsService
         return $this->trimmed($window);
     }
 
-    public function updateSheetData(string $sheetName, string $range, array $values): bool
+    public function updateSheetData(string $sheetName, string $range, array $values): void
     {
         [$column, $row] = $this->bounds($sheetName, $range);
         [$gridRows, $gridColumns] = $this->grid($sheetName);
@@ -169,11 +169,9 @@ class FakeGoogleSheetsService extends GoogleSheetsService
                 $this->tabs[$sheetName][$row + $r][$column + $c] = (string) $value;
             }
         }
-
-        return true;
     }
 
-    public function clearSheetData(string $sheetName, string $range): bool
+    public function clearSheetData(string $sheetName, string $range): void
     {
         [$column, $row, $endColumn, $endRow] = $this->bounds($sheetName, $range);
 
@@ -184,8 +182,6 @@ class FakeGoogleSheetsService extends GoogleSheetsService
                 }
             }
         }
-
-        return true;
     }
 
     public function getSpreadsheetUrl(?string $sheetName = null): string

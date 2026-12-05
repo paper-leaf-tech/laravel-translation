@@ -157,7 +157,8 @@ class FakeGoogleSheetsServiceTest extends TestCase
 
         $this->assertSame([$requests], $fake->batches);
         $this->assertSame([5, 7], $fake->grids['Tab']);
-        $this->assertTrue($fake->updateSheetData('Tab', 'A1', array_fill(0, 5, array_fill(0, 7, 'x'))));
+        $fake->updateSheetData('Tab', 'A1', array_fill(0, 5, array_fill(0, 7, 'x')));
+        $this->assertCount(5, $fake->rows('Tab'));
     }
 
     #[Test]
