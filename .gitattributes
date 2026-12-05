@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+# Keep development files out of the dist archive Composer installs into vendor/.
+/.claude export-ignore
+/.github export-ignore
+/.superpowers export-ignore
+/docs export-ignore
+/tests export-ignore
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml export-ignore
+/phpunit.xml.dist export-ignore
+/pint.json export-ignore
