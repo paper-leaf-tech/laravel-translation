@@ -6,7 +6,11 @@ Manage Laravel translation strings using Google Sheets. This package syncs your 
 
 ### From 0.5.x to 1.0.0
 
-1.0.0 marks the package as stable: from here on, breaking changes to the commands, config, the `TranslationsPushed` event and `GoogleSheetsService` wait for a major version. Upgrading needs no change to commands or config. If an app's `TranslationsPushed` listener uses `GoogleSheetsService` directly:
+1.0.0 marks the package as stable: from here on, breaking changes to the commands, config, the `TranslationsPushed` event and `GoogleSheetsService` wait for a major version.
+
+1.0.0 requires Laravel 12 or 13. Laravel 11 is past security support, and current Composer refuses to install it by default; apps still on Laravel 11 should stay on `^0.5`.
+
+Upgrading needs no change to commands or config. If an app's `TranslationsPushed` listener uses `GoogleSheetsService` directly:
 
 - `getSheetData()` is removed. Use `getSheetValues($sheetName)`, which reads the whole tab.
 - Every failure from the Google client now arrives as a `RuntimeException` with the original exception as its previous one, and its code is the HTTP status where there is one (it used to be 0).
@@ -346,7 +350,7 @@ Pull will not create the locale directory. To add a new locale:
 ## Requirements
 
 - PHP 8.2+
-- Laravel 11, 12 or 13 (Laravel 13 needs PHP 8.3+)
+- Laravel 12 or 13 (Laravel 13 needs PHP 8.3+)
 
 ## License
 
