@@ -120,6 +120,10 @@ class TranslationSheet
      */
     public function unchangedSince(?SheetContents $contents): bool
     {
+        // Whether the tab exists comes from cached metadata, which would not
+        // show a tab someone created or deleted since the first read.
+        $this->sheets->refreshSpreadsheetCache();
+
         $current = $this->exists() ? $this->sheets->getSheetValues($this->name()) : [];
 
         return $current === ($contents->grid ?? []);

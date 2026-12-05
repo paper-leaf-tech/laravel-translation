@@ -412,10 +412,25 @@ class PushCommandTest extends TestCase
     #[Test]
     public function it_still_writes_when_an_empty_tab_appears_during_the_first_push(): void
     {
-        $this->sheets->afterCall('getSheetId', 1, fn (FakeGoogleSheetsService $fake) => $fake->createSheetIfMissing('Translations'));
+        $this->sheets->afterCall('getSheetId', 1, fn (FakeGoogleSheetsService $fake) => $fake->createRemotely('Translations'));
 
         $this->artisan('translations:push')->assertSuccessful();
 
         $this->assertCount(4, $this->rows());
+    }
+
+    #[Test]
+    public function it_writes_nothing_when_someone_deletes_the_tab_during_the_push(): void
+    {
+        $this->seedSheet([['failed', 'auth', self::FAILED, self::FAILED, '']]);
+        $this->sheets->afterCall('getSheetValues', 1, function (FakeGoogleSheetsService $fake) {
+            unset($fake->tabs['Translations']);
+        });
+
+        $this->artisan('translations:push')
+            ->expectsOutputToContain('changed while push was running')
+            ->assertFailed();
+
+        $this->assertArrayNotHasKey('Translations', $this->sheets->tabs);
     }
 }

@@ -229,6 +229,27 @@ class GoogleApiErrorsTest extends TestCase
     }
 
     #[Test]
+    public function refreshing_the_cache_sees_a_tab_added_or_deleted_elsewhere(): void
+    {
+        $spreadsheets = $this->createMock(Spreadsheets::class);
+        $spreadsheets->expects($this->exactly(3))->method('get')->willReturnOnConsecutiveCalls(
+            new Spreadsheet(['sheets' => []]),
+            new Spreadsheet(['sheets' => [['properties' => ['sheetId' => 7, 'title' => 'Translations']]]]),
+            new Spreadsheet(['sheets' => []]),
+        );
+        $this->withApi($this->createStub(SpreadsheetsValues::class), $spreadsheets);
+
+        $this->assertNull($this->service->getSheetId('Translations'));
+        $this->assertNull($this->service->getSheetId('Translations'), 'Served from the cache.');
+
+        $this->service->refreshSpreadsheetCache();
+        $this->assertSame(7, $this->service->getSheetId('Translations'));
+
+        $this->service->refreshSpreadsheetCache();
+        $this->assertNull($this->service->getSheetId('Translations'));
+    }
+
+    #[Test]
     public function it_fetches_a_tab_fresh_every_time(): void
     {
         $spreadsheets = $this->createMock(Spreadsheets::class);
