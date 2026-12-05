@@ -49,10 +49,11 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          # PHPUnit collects deprecations itself. Printed directly, the ones in
-          # Laravel 11/12's own code on PHP 8.6 (spl_object_hash) count as test
-          # output, which phpunit.xml treats as a risky, failing test.
-          ini-values: display_errors=Off
+          # PHPUnit collects deprecations itself. Displayed or logged by PHP as
+          # well, the ones in Laravel 11/12's own code on PHP 8.6
+          # (spl_object_hash) count as test output (PHPUnit 12 captures the
+          # error log), which phpunit.xml treats as a risky, failing test.
+          ini-values: display_errors=Off, log_errors=Off
 
       - name: Get Composer cache directory
         id: composer-cache
