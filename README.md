@@ -1,5 +1,12 @@
 # Laravel Translation Manager
 
+[![Tests](https://img.shields.io/github/actions/workflow/status/paper-leaf-tech/laravel-translation/tests.yml?branch=main&label=tests)](https://github.com/paper-leaf-tech/laravel-translation/actions/workflows/tests.yml)
+[![Latest version](https://img.shields.io/packagist/v/paper-leaf-tech/laravel-translation)](https://packagist.org/packages/paper-leaf-tech/laravel-translation)
+[![Total downloads](https://img.shields.io/packagist/dt/paper-leaf-tech/laravel-translation)](https://packagist.org/packages/paper-leaf-tech/laravel-translation)
+[![PHP version](https://img.shields.io/packagist/dependency-v/paper-leaf-tech/laravel-translation/php)](https://packagist.org/packages/paper-leaf-tech/laravel-translation)
+[![Laravel version](https://img.shields.io/packagist/dependency-v/paper-leaf-tech/laravel-translation/laravel/framework?label=laravel)](https://packagist.org/packages/paper-leaf-tech/laravel-translation)
+[![License](https://img.shields.io/packagist/l/paper-leaf-tech/laravel-translation)](LICENSE.md)
+
 Manage Laravel translation strings using Google Sheets. This package syncs your Laravel translation files with a Google Spreadsheet, making it easy for non-technical team members to manage translations.
 
 ## Upgrading

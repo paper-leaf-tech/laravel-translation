@@ -4,7 +4,7 @@ All notable changes to `laravel-translation` will be documented in this file.
 
 ## [Unreleased]
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-05
 
 The first stable release. From here on, breaking changes to the commands, config, the `TranslationsPushed` event (and the `SheetRow` objects it carries) and the public methods of `GoogleSheetsService` wait for a major version. `GoogleSheetsService`'s protected members are internal. Supports PHP 8.2+ and Laravel 12 and 13.
 
